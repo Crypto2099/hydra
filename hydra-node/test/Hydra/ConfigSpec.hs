@@ -3,7 +3,7 @@
 module Hydra.ConfigSpec where
 
 import Hydra.Prelude
-import Test.Hydra.Prelude
+import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
 import Control.Tracer.JSON (Verbosity (..))
 import Hydra.Cardano.Api (NetworkId (..), NetworkMagic (..))
@@ -11,6 +11,7 @@ import Hydra.Config (isSelfAddress, loadConfig, resolvePaths)
 import Hydra.Network (Host (..))
 import Hydra.Options (
   CardanoChainConfig (..),
+  BlockfrostOptions (..),
   ChainBackendOptions (..),
   ChainConfig (..),
   Command (..),
@@ -381,6 +382,34 @@ spec = do
           Cardano cfg -> do
             cardanoSigningKey cfg `shouldBe` dir </> "yaml.sk"
             hydraScriptsTxId cfg `shouldNotBe` []
+          other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+  describe "blockfrost backend" $ do
+    it "parses project-path and base-url" $ do
+      let yaml =
+            "chain:\n\
+            \  mode: cardano\n\
+            \  cardano-signing-key: cardano.sk\n\
+            \  backend:\n\
+            \    mode: blockfrost\n\
+            \    project-path: key.txt\n\
+            \    base-url: https://example.org\n"
+      withYaml yaml $ \path dir -> do
+        cfg <- loadConfig path
+        case chainConfig cfg of
+          Cardano c ->
+            c.chainBackendOptions
+              `shouldBe` Blockfrost BlockfrostOptions{projectPath = dir </> "key.txt", baseUrl = Just "https://example.org"}
+          other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    it "defaults base-url to none" $ do
+      withYaml "chain:\n  mode: cardano\n  cardano-signing-key: cardano.sk\n  backend:\n    mode: blockfrost\n" $ \path _dir -> do
+        cfg <- loadConfig path
+        case chainConfig cfg of
+          Cardano c ->
+            case c.chainBackendOptions of
+              Blockfrost o -> o.baseUrl `shouldBe` Nothing
+              other -> expectationFailure $ "Expected Blockfrost backend, got: " <> show other
           other -> expectationFailure $ "Expected Cardano, got: " <> show other
 
   describe "demo configs (demo/configs/*.yaml)" $ do

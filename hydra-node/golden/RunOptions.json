@@ -16,6 +16,7 @@
                 ],
                 "chainBackendOptions": {
                     "contents": {
+                        "baseUrl": null,
                         "projectPath": "blockfrost-project.txt"
                     },
                     "tag": "Blockfrost"

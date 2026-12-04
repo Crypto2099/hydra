@@ -403,6 +403,30 @@ spec = parallel $
             { chainConfig = Cardano (defaultCardanoChainConfig & #chainBackendOptions .~ Blockfrost defaultBlockfrostOptions)
             }
 
+    it "parses --blockfrost-url together with --blockfrost" $
+      ["--blockfrost", "key.txt", "--blockfrost-url", "https://example.org/prefix"]
+        `shouldParse` Run
+          defaultRunOptions
+            { chainConfig =
+                Cardano
+                  ( defaultCardanoChainConfig
+                      & #chainBackendOptions
+                        .~ Blockfrost BlockfrostOptions{projectPath = "key.txt", baseUrl = Just "https://example.org/prefix"}
+                  )
+            }
+
+    it "uses the default project file when only --blockfrost-url is given" $
+      ["--blockfrost-url", "https://example.org"]
+        `shouldParse` Run
+          defaultRunOptions
+            { chainConfig =
+                Cardano
+                  ( defaultCardanoChainConfig
+                      & #chainBackendOptions
+                        .~ Blockfrost BlockfrostOptions{projectPath = "blockfrost.txt", baseUrl = Just "https://example.org"}
+                  )
+            }
+
     it "switches to offline mode when using --offline-head-seed and --initial-utxo" $
       mconcat
         [ ["--offline-head-seed", "0100"]
@@ -515,6 +539,25 @@ spec = parallel $
                     Blockfrost
                       BlockfrostOptions
                         { projectPath = "baz"
+                        , baseUrl = Nothing
+                        }
+                , publishSigningKey = "cardano.sk"
+                }
+            )
+
+      it "should parse using blockfrost with a base url" $
+        mconcat
+          [ ["publish-scripts"]
+          , ["--blockfrost", "baz"]
+          , ["--blockfrost-url", "http://localhost:3000"]
+          ]
+          `shouldParse` Publish
+            ( PublishOptions
+                { chainBackendOptions =
+                    Blockfrost
+                      BlockfrostOptions
+                        { projectPath = "baz"
+                        , baseUrl = Just "http://localhost:3000"
                         }
                 , publishSigningKey = "cardano.sk"
                 }
@@ -534,6 +577,23 @@ spec = parallel $
 
     prop "roundtrip parsing & printing" $
       forAll arbitrary canRoundtripRunOptionsAndPrettyPrinting
+
+    it "roundtrips a Blockfrost base url through toArgs" $
+      blockfrostBaseUrlRoundtrips
+
+-- | The generator only produces default Blockfrost options, so this covers a
+-- custom base URL through 'toArgs' explicitly.
+blockfrostBaseUrlRoundtrips :: Property
+blockfrostBaseUrlRoundtrips =
+  canRoundtripRunOptionsAndPrettyPrinting
+    defaultRunOptions
+      { chainConfig =
+          Cardano
+            ( defaultCardanoChainConfig
+                & #chainBackendOptions
+                  .~ Blockfrost BlockfrostOptions{projectPath = "key.txt", baseUrl = Just "https://example.org"}
+            )
+      }
 
 canRoundtripRunOptionsAndPrettyPrinting :: RunOptions -> Property
 canRoundtripRunOptionsAndPrettyPrinting opts =

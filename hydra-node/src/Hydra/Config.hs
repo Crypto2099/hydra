@@ -384,9 +384,10 @@ parseDirectOptions o = do
 
 parseBlockfrostOptions :: Object -> Parser BlockfrostOptions
 parseBlockfrostOptions o = do
-  checkUnknownKeys ["mode", "project-path"] o
+  checkUnknownKeys ["mode", "project-path", "base-url"] o
   projectPath <- o .:? "project-path" .!= defaultBlockfrostOptions.projectPath
-  pure BlockfrostOptions{projectPath}
+  baseUrl <- o .:? "base-url"
+  pure BlockfrostOptions{projectPath, baseUrl}
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -575,10 +576,11 @@ renderConfig opts =
           Mainnet -> ["mainnet" .= True]
           Testnet (NetworkMagic n) -> ["testnet-magic" .= n]
   renderBackend (Blockfrost o) =
-    object
+    object $
       [ "mode" .= ("blockfrost" :: Text)
       , "project-path" .= o.projectPath
       ]
+        <> ["base-url" .= url | Just url <- [o.baseUrl]]
 
   renderChainPoint :: ChainPoint -> Text
   renderChainPoint ChainPointAtGenesis = "0"

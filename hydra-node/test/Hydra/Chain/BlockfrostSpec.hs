@@ -5,6 +5,7 @@ import Test.Hspec
 
 import Blockfrost.Client qualified as Client
 import Control.Concurrent.Class.MonadSTM (newTVarIO, takeTMVar, writeTQueue)
+import Control.Exception (IOException)
 import Control.Retry (RetryPolicyM, limitRetries)
 import Control.Tracer (nullTracer)
 import Control.Tracer.JSON (Tracer)
@@ -14,6 +15,8 @@ import Hydra.Chain.Blockfrost (blockfrostSubmissionClient, memoizeIO, retryOnBlo
 import Hydra.Chain.Blockfrost.Client (APIBlockfrostError (..), BlockfrostException (..), TxHash (..), isRetryable, toCardanoAssetName)
 import Hydra.Chain.Blockfrost.Client qualified as Blockfrost
 import Hydra.Chain.Direct.Handlers (CardanoChainLog)
+import System.IO (hClose, hPutStr)
+import System.IO.Temp (withSystemTempFile)
 import Test.Hydra.Prelude (failAfter)
 import Test.Hydra.Tx.Gen ()
 import Test.QuickCheck (arbitrary, generate)
@@ -56,6 +59,32 @@ spec = do
           toCardanoAssetName (Just nameHex) `shouldThrow` \case
             BlockfrostClientError DeserialiseError{} -> True
             _ -> False
+
+  describe "projectFromFileWithBaseUrl" $ do
+    let withProjectFile :: String -> (FilePath -> IO a) -> IO a
+        withProjectFile content action =
+          withSystemTempFile "blockfrost-project.txt" $ \path h -> do
+            hPutStr h content
+            hClose h
+            action path
+
+    it "keeps the network prefix semantics without a base url" $
+      withProjectFile "preprod0123456789abcdef0123456789abcdef\n" $ \path -> do
+        project <- Blockfrost.projectFromFileWithBaseUrl Nothing path
+        project `shouldBe` Client.Project Client.Preprod "0123456789abcdef0123456789abcdef"
+
+    it "uses the whole file content as project id with a base url" $
+      withProjectFile "  a-project-id-that-is-longer-than-thirty-two-characters\n" $ \path -> do
+        project <- Blockfrost.projectFromFileWithBaseUrl (Just "https://example.org") path
+        project
+          `shouldBe` Client.Project
+            (Client.CustomURL "https://example.org")
+            "a-project-id-that-is-longer-than-thirty-two-characters"
+
+    it "rejects an empty project file with a base url" $
+      withProjectFile "\n" $ \path ->
+        Blockfrost.projectFromFileWithBaseUrl (Just "https://example.org") path
+          `shouldThrow` \(_ :: IOException) -> True
 
   describe "rate-limit monitoring" $ do
     it "counts every HTTP 429 including the response that exhausts retries" $ do

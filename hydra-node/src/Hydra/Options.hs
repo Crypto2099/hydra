@@ -176,8 +176,14 @@ data DirectOptions = DirectOptions
   deriving stock (Generic, Show, Eq)
   deriving anyclass (ToJSON, FromJSON)
 
-newtype BlockfrostOptions = BlockfrostOptions
+data BlockfrostOptions = BlockfrostOptions
   { projectPath :: FilePath
+  -- ^ File with the Blockfrost project id. Without 'baseUrl' it is prefixed by
+  -- the network name, which selects the blockfrost.io host.
+  , baseUrl :: Maybe String
+  -- ^ Base URL of a Blockfrost-compatible API, without the @/api/v0@ suffix.
+  -- When set, requests go there instead of blockfrost.io and the project file
+  -- holds just the project id.
   }
   deriving stock (Generic, Show, Eq)
   deriving anyclass (ToJSON, FromJSON)
@@ -186,6 +192,7 @@ defaultBlockfrostOptions :: BlockfrostOptions
 defaultBlockfrostOptions =
   BlockfrostOptions
     { projectPath = "blockfrost-project.txt"
+    , baseUrl = Nothing
     }
 
 publishOptionsParser :: Parser PublishOptions
@@ -362,6 +369,7 @@ instance Semigroup BlockfrostOptions where
   base <> cli =
     BlockfrostOptions
       { projectPath = o defaultBlockfrostOptions.projectPath base.projectPath cli.projectPath
+      , baseUrl = o defaultBlockfrostOptions.baseUrl base.baseUrl cli.baseUrl
       }
    where
     o :: Eq a => a -> a -> a -> a
@@ -449,7 +457,10 @@ chainBackendOptionsParser = directOptionsParser <|> blockfrostOptionsParser
         <*> nodeSocketParser
 
   blockfrostOptionsParser =
-    Blockfrost . BlockfrostOptions <$> blockfrostProjectPathParser
+    fmap Blockfrost $
+      BlockfrostOptions
+        <$> blockfrostProjectPathParser
+        <*> blockfrostBaseUrlParser
 
 newtype GenerateKeyPair = GenerateKeyPair
   { outputFile :: FilePath
@@ -632,6 +643,21 @@ blockfrostProjectPathParser =
         <> value "blockfrost.txt"
         <> help
           "Blockfrost project path containing the api key."
+    )
+
+blockfrostBaseUrlParser :: Parser (Maybe String)
+blockfrostBaseUrlParser =
+  option
+    (Just <$> str)
+    ( long "blockfrost-url"
+        <> metavar "URL"
+        <> value Nothing
+        <> help
+          "Base URL of a Blockfrost-compatible API, without the /api/v0 suffix \
+          \(for example https://cardano-preprod.blockfrost-m1.dmtr.host). \
+          \When given, the file passed to --blockfrost contains only the project id \
+          \and is sent as the project_id header; without it the file is prefixed \
+          \by the network name and the blockfrost.io host is used."
     )
 
 networkIdParser :: Parser NetworkId
@@ -1205,8 +1231,9 @@ toArgs
           , chainBackendOptions
           } ->
           ( case chainBackendOptions of
-              Blockfrost BlockfrostOptions{projectPath} ->
+              Blockfrost BlockfrostOptions{projectPath, baseUrl} ->
                 ["--blockfrost", projectPath]
+                  <> maybe [] (\url -> ["--blockfrost-url", url]) baseUrl
               Direct DirectOptions{networkId, nodeSocket} ->
                 toArgNetworkId networkId
                   <> toArgNodeSocket nodeSocket

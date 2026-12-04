@@ -443,6 +443,16 @@ hydra-node \
   --blockfrost blockfrost-project.txt
 ```
 
+To use another service that implements the Blockfrost API (a hosted endpoint, [Dolos](https://github.com/txpipe/dolos) or [Dingo](https://github.com/blinklabs-io/dingo)), add `--blockfrost-url` with its base URL, without the `/api/v0` suffix. The project file then contains only the project id or API key the service expects, which is sent in the `project_id` header, and the network is determined by what the service serves:
+
+```shell
+hydra-node \
+  --blockfrost blockfrost-project.txt \
+  --blockfrost-url https://cardano-preprod.blockfrost-m1.dmtr.host
+```
+
+The service must answer the endpoints the Blockfrost chain backend uses, including `/blocks/{hash}/next`, `/blocks/{hash}/txs/cbor`, `/network/eras` and `/pools`.
+
 :::info
 The `hydra-node` is compatible with the Cardano `mainnet` network, and can consequently operate using **real funds**. Please be sure to read the [known issues](/docs/known-issues) to fully understand the limitations and consequences of running Hydra nodes on mainnet. To choose `mainnet`, use `--mainnet` instead of `--testnet-magic`.
 :::

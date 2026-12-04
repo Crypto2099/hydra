@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 As a minor extension, we also keep a semantic version for the `UNRELEASED`
 changes.
 
+## [UNRELEASED]
+
+- Added `--blockfrost-url` (YAML `base-url` under the `blockfrost` backend) to
+  send the Blockfrost backend's requests to any Blockfrost-compatible API, such
+  as a hosted Demeter endpoint, Dolos or Dingo, instead of blockfrost.io. With
+  it, the file given to `--blockfrost` holds only the project id.
+
 ## [2.5.0] - 2026-12-04
 
 - Added `--monitoring-host` to configure the Prometheus metrics listen address.

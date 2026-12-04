@@ -196,7 +196,7 @@ jobs:
         TAGS: ${{ needs.tags.outputs.tags }}
       run: |
 
-        IMAGE_NAME=ghcr.io/${{github.repository_owner}}/${{matrix.target}}
+        IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{matrix.target}}
         echo "IMAGE_NAME=${IMAGE_NAME}" >> $GITHUB_ENV
         nix build .#docker-${{ matrix.target }}
         docker load < result
@@ -269,7 +269,7 @@ jobs:
         TAGS: ${{ needs.tags.outputs.tags }}
       run: |
 
-        IMAGE_NAME=ghcr.io/${{github.repository_owner}}/hydra-node
+        IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hydra-node
         BUILD=${IMAGE_NAME}:build-${GITHUB_RUN_ID}
 
         # The same tags the amd64 leg already published, replaced by an index

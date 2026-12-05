@@ -10,8 +10,8 @@ import Hydra.Cardano.Api (NetworkId (..), NetworkMagic (..))
 import Hydra.Config (isSelfAddress, loadConfig, resolvePaths)
 import Hydra.Network (Host (..))
 import Hydra.Options (
-  CardanoChainConfig (..),
   BlockfrostOptions (..),
+  CardanoChainConfig (..),
   ChainBackendOptions (..),
   ChainConfig (..),
   Command (..),

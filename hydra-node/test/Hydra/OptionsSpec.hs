@@ -578,8 +578,7 @@ spec = parallel $
     prop "roundtrip parsing & printing" $
       forAll arbitrary canRoundtripRunOptionsAndPrettyPrinting
 
-    it "roundtrips a Blockfrost base url through toArgs" $
-      blockfrostBaseUrlRoundtrips
+    it "roundtrips a Blockfrost base url through toArgs" blockfrostBaseUrlRoundtrips
 
 -- | The generator only produces default Blockfrost options, so this covers a
 -- custom base URL through 'toArgs' explicitly.

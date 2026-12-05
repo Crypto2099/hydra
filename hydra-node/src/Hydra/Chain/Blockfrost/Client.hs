@@ -147,7 +147,8 @@ projectFromFileWithBaseUrl Nothing path = projectFromFile path
 projectFromFileWithBaseUrl (Just url) path = do
   projectId <- T.strip . decodeUtf8 <$> readFileBS path
   when (T.null projectId) $
-    throwIO . userError $ "Blockfrost project file " <> path <> " is empty"
+    throwIO . userError $
+      "Blockfrost project file " <> path <> " is empty"
   pure $ Blockfrost.Project (Blockfrost.CustomURL url) projectId
 
 -- | Like 'runBlockfrostM' but with a custom rate-limit retry policy.
